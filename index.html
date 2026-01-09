@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>8 Puzzle Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: linear-gradient(135deg, #2ecc71, #2c3e50);
+      color: #ecf0f1;
+      margin: 0;
+    }
+
+    h1, h2 {
+      text-shadow: 2px 2px 5px #000;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .intro-page, .game-page {
+      padding: 20px;
+    }
+
+    .intro-box {
+      background-color: rgba(0,0,0,0.3);
+      padding: 20px;
+      border-radius: 10px;
+      margin: 40px auto;
+      max-width: 600px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    .intro-box input {
+      padding: 15px;
+      font-size: 16px;
+      margin: 10px;
+      border-radius: 6px;
+      border: none;
+      width: 80%;
+      height: 80px;
+    }
+
+    button {
+      margin: 10px;
+      padding: 12px 24px;
+      font-size: 18px;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #f32d3c;
+      color: #fff;
+      border: none;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    button:hover {
+      background: #c0392b;
+      transform: scale(1.05);
+    }
+
+    .grid-container {
+      display: flex;
+      justify-content: space-evenly;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      margin-top: 40px;
+    }
+
+    .game-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 320px;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      gap: 8px;
+      justify-content: center;
+      margin: 20px auto;
+    }
+
+    .tile {
+      width: 100px;
+      height: 100px;
+      font-size: 28px;
+      font-weight: bold;
+      text-align: center;
+      line-height: 100px;
+      background: #3498db;
+      color: #fff;
+      border-radius: 8px;
+      box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      transition: transform 0.3s, box-shadow 0.3s, background-color 0.5s ease;
+    }
+
+    .tile:hover {
+      transform: translateY(-5px);
+      box-shadow: 8px 8px 20px rgba(0, 0, 0, 0.6);
+    }
+
+    .empty {
+      background: #7f8c8d;
+      box-shadow: none;
+    }
+
+    .goal-state {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      gap: 8px;
+      justify-content: center;
+      margin: 20px auto;
+      padding: 10px;
+      border-radius: 10px;
+      background-color: #ecf0f1;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .goal-state .tile {
+      background: #2ecc71;
+      color: #fff;
+      font-size: 28px;
+      font-weight: bold;
+      text-align: center;
+      line-height: 100px;
+      border-radius: 8px;
+      box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.5);
+    }
+
+    .winner {
+      border: 5px solid gold;
+      box-shadow: 0 0 20px gold;
+    }
+
+    .player-turn {
+      font-size: 20px;
+      font-weight: bold;
+      margin-top: 20px;
+    }
+
+    #winnerDisplay {
+      font-size: 50px;
+      font-weight: bold;
+      color: gold;
+      margin-top: 20px;
+      text-shadow: 3px 3px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    #logMessage {
+      margin-top: 10px;
+      font-size: 16px;
+      font-weight: normal;
+      color: #f1c40f;
+    }
+
+    #resetGameAll {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Intro Page -->
+  <div class="intro-page" id="introPage">
+    <h1>Welcome to the 8 Puzzle Game!</h1>
+    <div class="intro-box">
+      <h2>How to Play</h2>
+      <ol style="text-align: left; max-width: 700px; margin: 0 auto; font-size: 18px;">
+        <li>This is a <strong>two-player game</strong>. Each player will get their own 3×3 puzzle grid.</li>
+        <li>The puzzle consists of 8 numbered tiles and 1 empty space, randomly shuffled at the start.</li>
+        <li>Players take <strong>alternate turns</strong> to move one tile.</li>
+        <li>You can move a tile by <strong>clicking on it</strong>—only tiles that are next to the empty space can be moved.</li>
+        <li>The first player to solve their puzzle wins the game!</li>
+        <li>You can press the <strong>Shuffle</strong> button to get a new puzzle or <strong>Reset</strong> to the goal state.</li>
+      </ol>
+    </div>
+    <input type="text" id="player1Name" placeholder="Enter Player 1 Name" />
+    <input type="text" id="player2Name" placeholder="Enter Player 2 Name" />
+    <br />
+    <button onclick="startGame()">Start Game</button>
+  </div>
+
+  <!-- Game Page -->
+  <div class="game-page hidden" id="gamePage">
+    <h1>8 Puzzle Game</h1>
+    <div class="goal-state" id="goal"></div>
+    <div class="grid-container">
+      <div class="game-container">
+        <h2 id="player1Title">Player 1's Puzzle</h2>
+        <div class="grid" id="grid1"></div>
+        <p>Moves: <span id="moveCount1">0</span></p>
+        <button onclick="shuffle(1)">Shuffle</button>
+        <button onclick="resetGame(1)">Reset</button>
+        <button onclick="solveAutomatically(1)">Solve Automatically</button>
+        <p class="player-turn" id="turnDisplay1">Player 1's Turn</p>
+      </div>
+      <div class="game-container">
+        <h2 id="player2Title">Player 2's Puzzle</h2>
+        <div class="grid" id="grid2"></div>
+        <p>Moves: <span id="moveCount2">0</span></p>
+        <button onclick="shuffle(2)">Shuffle</button>
+        <button onclick="resetGame(2)">Reset</button>
+        <button onclick="solveAutomatically(2)">Solve Automatically</button>
+        <p class="player-turn" id="turnDisplay2"></p>
+      </div>
+    </div>
+    <div id="winnerDisplay"></div>
+  </div>
+
+  <div id="logMessage"></div>
+  <div id="restartContainer" class="hidden">
+    <button id="resetGameAll" onclick="resetFullGame()">Restart Game</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script>
+    const goal = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+    let board1 = [...goal];
+    let board2 = [...goal];
+    let moveCount1 = 0, moveCount2 = 0;
+    let currentPlayer = 1;
+    let gameOver1 = false, gameOver2 = false;
+    let usedAStar1 = false, usedAStar2 = false;
+    let player1 = "Player 1", player2 = "Player 2";
+
+    const grid1 = document.getElementById('grid1');
+    const grid2 = document.getElementById('grid2');
+    const moveCounter1 = document.getElementById('moveCount1');
+    const moveCounter2 = document.getElementById('moveCount2');
+    const turnDisplay1 = document.getElementById('turnDisplay1');
+    const turnDisplay2 = document.getElementById('turnDisplay2');
+    const goalContainer = document.getElementById('goal');
+    const winnerDisplay = document.getElementById('winnerDisplay');
+
+
+    function startGame() {
+      const name1 = document.getElementById("player1Name").value.trim();
+      const name2 = document.getElementById("player2Name").value.trim();
+
+      player1 = name1 || "Player 1";
+      player2 = name2 || "Player 2";
+
+      document.getElementById("player1Title").textContent = `${player1}'s Puzzle`;
+      document.getElementById("player2Title").textContent = `${player2}'s Puzzle`;
+
+      document.getElementById("introPage").classList.add("hidden");
+      document.getElementById("gamePage").classList.remove("hidden");
+
+      document.getElementById("gamePage").classList.remove("hidden");
+      document.getElementById("restartContainer").classList.remove("hidden");
+
+      renderGoalState();
+      render(board1, grid1, moveCount1, moveCounter1, 1);
+      render(board2, grid2, moveCount2, moveCounter2, 2);
+      updateTurnDisplay();
+    }
+
+    function renderGoalState() {
+      goalContainer.innerHTML = '';
+      goal.forEach((num) => {
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        tile.textContent = num === 0 ? '' : num;
+        goalContainer.appendChild(tile);
+      });
+    }
+
+    function render(board, grid, moveCount, moveCounter, player) {
+      grid.innerHTML = '';
+      board.forEach((num, index) => {
+        const tile = document.createElement('div');
+        tile.className = 'tile' + (num === 0 ? ' empty' : '');
+        tile.textContent = num === 0 ? '' : num;
+        tile.onclick = () => move(board, index, player);
+        grid.appendChild(tile);
+      });
+      moveCounter.textContent = player === 1 ? moveCount1 : moveCount2;
+    }
+
+    function shuffle(player) {
+      let board = player === 1 ? board1 : board2;
+      do {
+        for (let i = board.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [board[i], board[j]] = [board[j], board[i]];
+        }
+      } while (!isSolvable(board));
+
+      if (player === 1) {
+        moveCount1 = 0;
+        gameOver1 = false;
+        grid1.classList.remove("winner");
+        render(board1, grid1, moveCount1, moveCounter1, player);
+      } else {
+        moveCount2 = 0;
+        gameOver2 = false;
+        grid2.classList.remove("winner");
+        render(board2, grid2, moveCount2, moveCounter2, player);
+      }
+    }
+
+    function isSolvable(board) {
+      let invCount = 0;
+      for (let i = 0; i < board.length - 1; i++) {
+        for (let j = i + 1; j < board.length; j++) {
+          if (board[i] && board[j] && board[i] > board[j]) invCount++;
+        }
+      }
+      return invCount % 2 === 0;
+    }
+
+    function move(board, index, player) {
+      if (player !== currentPlayer) return;
+      if ((player === 1 && gameOver1) || (player === 2 && gameOver2)) return;
+
+      const emptyIndex = board.indexOf(0);
+      const validMoves = [emptyIndex - 1, emptyIndex + 1, emptyIndex - 3, emptyIndex + 3];
+
+      if (validMoves.includes(index) && isValidMove(emptyIndex, index)) {
+        [board[emptyIndex], board[index]] = [board[index], board[emptyIndex]];
+
+        if (player === 1) {
+          moveCount1++;
+          render(board1, grid1, moveCount1, moveCounter1, 1);
+        } else {
+          moveCount2++;
+          render(board2, grid2, moveCount2, moveCounter2, 2);
+        }
+
+        if (isSolved(board)) {
+          document.getElementById(`grid${player}`).classList.add("winner");
+          winnerDisplay.innerHTML = `<p>${player === 1 ? player1 : player2} Wins!</p>`; // Display winner's name
+          confetti({
+            particleCount: 200,
+            spread: 100,
+            origin: { y: 0.6 }
+          });
+          if (player === 1) gameOver1 = true;
+          else gameOver2 = true;
+        } else {
+          currentPlayer = currentPlayer === 1 ? 2 : 1;
+          updateTurnDisplay();
+        }
+      }
+    }
+
+    function isValidMove(emptyIndex, targetIndex) {
+      const emptyRow = Math.floor(emptyIndex / 3);
+      const targetRow = Math.floor(targetIndex / 3);
+      const emptyCol = emptyIndex % 3;
+      const targetCol = targetIndex % 3;
+      return (emptyRow === targetRow && Math.abs(emptyCol - targetCol) === 1) ||
+             (emptyCol === targetCol && Math.abs(emptyRow - targetRow) === 1);
+    }
+
+    function isSolved(board) {
+      return board.every((num, i) => num === goal[i]);
+    }
+
+    function resetGame(player) {
+      if (player === 1) {
+        board1 = [...goal];
+        moveCount1 = 0;
+        gameOver1 = false;
+        grid1.classList.remove("winner");
+        render(board1, grid1, moveCount1, moveCounter1, 1);
+      } else {
+        board2 = [...goal];
+        moveCount2 = 0;
+        gameOver2 = false;
+        grid2.classList.remove("winner");
+        render(board2, grid2, moveCount2, moveCounter2, 2);
+      }
+      currentPlayer = 1;
+      updateTurnDisplay();
+    }
+
+    function updateTurnDisplay() {
+      turnDisplay1.textContent = currentPlayer === 1 ? `${player1}'s Turn` : "";
+      turnDisplay2.textContent = currentPlayer === 2 ? `${player2}'s Turn` : "";
+
+    }
+    function solveAutomatically(player) {
+      if ((player === 1 && gameOver1) || (player === 2 && gameOver2)) return;
+      if (player === 1) usedAStar1 = true;
+      else usedAStar2 = true;
+
+      logMessage.textContent = `${player === 1 ? player1 : player2} chose A* solve. Starting in 3 seconds...`;
+
+      setTimeout(() => {
+        const board = player === 1 ? board1 : board2;
+        const grid = player === 1 ? grid1 : grid2;
+        const moveCounter = player === 1 ? moveCounter1 : moveCounter2;
+        solveWithAStar(board, grid, moveCounter, player);
+      }, 3000);
+    }
+
+    function solveWithAStar(startBoard, grid, moveCounter, player) {
+      const goal = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+
+      function manhattanDistance(board) {
+        let dist = 0;
+        for (let i = 0; i < board.length; i++) {
+          if (board[i] === 0) continue;
+          let correctRow = Math.floor((board[i] - 1) / 3);
+          let correctCol = (board[i] - 1) % 3;
+          let currentRow = Math.floor(i / 3);
+          let currentCol = i % 3;
+          dist += Math.abs(correctRow - currentRow) + Math.abs(correctCol - currentCol);
+        }
+        return dist;
+      }
+
+      function isValidMove(emptyIndex, targetIndex) {
+        const emptyRow = Math.floor(emptyIndex / 3);
+        const targetRow = Math.floor(targetIndex / 3);
+        const emptyCol = emptyIndex % 3;
+        const targetCol = targetIndex % 3;
+        return (emptyRow === targetRow && Math.abs(emptyCol - targetCol) === 1) ||
+               (emptyCol === targetCol && Math.abs(emptyRow - targetRow) === 1);
+      }
+
+      function getNeighbors(board) {
+        const neighbors = [];
+        const emptyIndex = board.indexOf(0);
+        const moves = [emptyIndex - 1, emptyIndex + 1, emptyIndex - 3, emptyIndex + 3];
+        for (let move of moves) {
+          if (move >= 0 && move < 9 && isValidMove(emptyIndex, move)) {
+            let newBoard = [...board];
+            [newBoard[emptyIndex], newBoard[move]] = [newBoard[move], newBoard[emptyIndex]];
+            neighbors.push(newBoard);
+          }
+        }
+        return neighbors;
+      }
+
+      function aStar(start) {
+        const open = [{ board: start, g: 0, h: manhattanDistance(start), f: manhattanDistance(start), parent: null }];
+        const visited = new Set();
+
+        while (open.length > 0) {
+          open.sort((a, b) => a.f - b.f);
+          const current = open.shift();
+          if (JSON.stringify(current.board) === JSON.stringify(goal)) {
+            let path = [];
+            let node = current;
+            while (node) {
+              path.unshift(node.board);
+              node = node.parent;
+            }
+            return path;
+          }
+
+          visited.add(JSON.stringify(current.board));
+          for (let neighbor of getNeighbors(current.board)) {
+            if (!visited.has(JSON.stringify(neighbor))) {
+              const g = current.g + 1;
+              const h = manhattanDistance(neighbor);
+              const f = g + h;
+              open.push({ board: neighbor, g, h, f, parent: current });
+            }
+          }
+        }
+        return [];
+      }
+
+      const solution = aStar(startBoard);
+      if (solution.length > 0) {
+        animateSolution(solution, grid, moveCounter, player, true);
+      } else {
+        alert("No solution found!");
+      }
+    }
+
+    function animateSolution(path, grid, moveCounter, player, auto = false) {
+    let step = 0;
+    const interval = setInterval(() => {
+      if (step >= path.length) {
+        clearInterval(interval);
+        document.getElementById(`grid${player}`).classList.add("winner");
+
+        if (player === 1) gameOver1 = true;
+        else gameOver2 = true;
+
+        // Enhanced logic to declare winner immediately if only one player uses A*
+        if ((usedAStar1 && !usedAStar2) && gameOver1) {
+          winnerDisplay.innerHTML = `<p>${player2} Wins! (Player 1 used A*)</p>`;
+          confetti();
+          gameOver2 = true;
+          return;
+        }
+        if ((usedAStar2 && !usedAStar1) && gameOver2) {
+          winnerDisplay.innerHTML = `<p>${player1} Wins! (Player 2 used A*)</p>`;
+          confetti();
+          gameOver1 = true;
+          return;
+        }
+
+        if (gameOver1 && gameOver2) {
+          if (usedAStar1 && usedAStar2) {
+            winnerDisplay.innerHTML = `<p>Draw! Both players used A*</p>`;
+          } else if (!usedAStar1 && !usedAStar2) {
+            // Both solved manually; winner was already announced in move()
+          }
+          return;
+        }
+
+        if (auto && !gameOver2 && player === 1) {
+          currentPlayer = 2;
+          updateTurnDisplay();
+        }
+        return;
+      }
+
+      const prevBoard = step > 0 ? path[step - 1] : path[0];
+      const currentBoard = path[step];
+      const diffIndex = currentBoard.findIndex((val, i) => val !== prevBoard[i]);
+
+      if (player === 1) {
+        board1 = [...currentBoard];
+        moveCount1 = step;
+        render(board1, grid, moveCount1, moveCounter, player);
+      } else {
+        board2 = [...currentBoard];
+        moveCount2 = step;
+        render(board2, grid, moveCount2, moveCounter, player);
+      }
+
+      if (diffIndex !== -1) {
+        const tileElements = grid.querySelectorAll('.tile');
+        const tile = tileElements[diffIndex];
+        if (tile) {
+          tile.style.transition = 'background-color 0.5s ease';
+          tile.style.backgroundColor = 'yellow';
+          setTimeout(() => {
+            tile.style.backgroundColor = '';
+          }, 500);
+        }
+      }
+
+      step++;
+    }, 1000);
+  }
+
+  function resetFullGame() {
+      document.getElementById("restartContainer").classList.add("hidden");
+      board1 = [...goal];
+      board2 = [...goal];
+      moveCount1 = 0;
+      moveCount2 = 0;
+      gameOver1 = false;
+      gameOver2 = false;
+      usedAStar1 = false;
+      usedAStar2 = false;
+      winnerDisplay.innerHTML = "";
+      logMessage.textContent = "";
+      grid1.classList.remove("winner");
+      grid2.classList.remove("winner");
+      currentPlayer = 1;
+      render(board1, grid1, moveCount1, moveCounter1, 1);
+      render(board2, grid2, moveCount2, moveCounter2, 2);
+      updateTurnDisplay();
+    }
+
+    const logMessage = document.getElementById("logMessage");
+
+  </script>
+</body>
+</html>
